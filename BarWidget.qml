@@ -22,6 +22,8 @@ BarWidget {
   property int pendingPermissions: 0
   property int pendingForms: 0
   property int reconnectDelay: 1000
+  property int maxMessageBytes: 65536
+  property string socketBuffer: ""
 
   property string socketPath: ""
 
@@ -73,13 +75,24 @@ BarWidget {
   }
 
   function applySnapshot(text) {
-    var obj = null
-    try {
-      obj = JSON.parse(String(text || ""))
-    } catch (e) {
+    var raw = String(text || "")
+    if (raw.length === 0) return
+    if (raw.length > root.maxMessageBytes) {
+      root.handleProtocolError()
       return
     }
-    if (!obj || obj.type !== "snapshot") return
+
+    var obj = null
+    try {
+      obj = JSON.parse(raw)
+    } catch (e) {
+      root.handleProtocolError()
+      return
+    }
+    if (!obj || obj.type !== "snapshot") {
+      root.handleProtocolError()
+      return
+    }
 
     root.online = true
     root.reconnectDelay = 1000
@@ -95,6 +108,42 @@ BarWidget {
     var pending = obj.pending || {}
     root.pendingPermissions = Number(pending.permissions || 0)
     root.pendingForms = Number(pending.forms || 0)
+  }
+
+  function handleProtocolError() {
+    root.socketBuffer = ""
+    root.markOffline()
+    if (statusSocket.connected) {
+      statusSocket.connected = false
+      return
+    }
+    root.scheduleReconnect()
+  }
+
+  function consumeSocketChunk(chunk) {
+    root.socketBuffer += String(chunk || "")
+    if (root.socketBuffer.length > root.maxMessageBytes) {
+      root.handleProtocolError()
+      return
+    }
+
+    while (true) {
+      var newlineIndex = root.socketBuffer.indexOf("\n")
+      if (newlineIndex < 0) {
+        if (root.socketBuffer.length > root.maxMessageBytes) root.handleProtocolError()
+        return
+      }
+
+      var line = root.socketBuffer.slice(0, newlineIndex)
+      root.socketBuffer = root.socketBuffer.slice(newlineIndex + 1)
+
+      if (line.length > root.maxMessageBytes) {
+        root.handleProtocolError()
+        return
+      }
+      if (line.trim().length > 0) root.applySnapshot(line)
+      if (!statusSocket.connected) return
+    }
   }
 
   function markOffline() {
@@ -125,15 +174,18 @@ BarWidget {
     connected: root.socketPath.length > 0
 
     parser: SplitParser {
-      onRead: function(line) {
-        root.applySnapshot(line)
+      splitMarker: ""
+      onRead: function(message) {
+        root.consumeSocketChunk(message)
       }
     }
 
     onConnectedChanged: {
       if (statusSocket.connected) {
+        root.socketBuffer = ""
         root.reconnectDelay = 1000
       } else {
+        root.socketBuffer = ""
         root.markOffline()
         root.scheduleReconnect()
       }

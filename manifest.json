@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.hotwings06.ai-status",
   "name": "AI Status",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "HoTWinGs06",
   "description": "Shows OpenCode working/waiting/ready status in the bar.",
   "kinds": [
