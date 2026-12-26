@@ -1,0 +1,17 @@
+{
+  "tooltip.ready": "OpenCode: Ready",
+  "tooltip.working": "OpenCode: Working",
+  "tooltip.waiting": "OpenCode: Waiting for input",
+  "tooltip.offline": "OpenCode: Offline",
+  "panel.title": "AI Status",
+  "panel.state.ready": "Ready",
+  "panel.state.working": "Working",
+  "panel.state.waiting": "Waiting for input",
+  "panel.state.offline": "Offline",
+  "panel.sessions": "%1 sessions",
+  "panel.working": "%1 working",
+  "panel.waitingCount": "%1 waiting",
+  "panel.pending": "%1 pending",
+  "panel.toggleWidget": "Toggle desktop widget",
+  "panel.noMessage": "No status message"
+}
